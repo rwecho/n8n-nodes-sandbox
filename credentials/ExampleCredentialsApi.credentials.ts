@@ -9,7 +9,7 @@ export class ExampleCredentialsApi implements ICredentialType {
 	name = 'exampleCredentialsApi';
 	displayName = 'Example Credentials API';
 
-	documentationUrl = 'https://your-docs-url';
+	documentationUrl = 'https://sandbox.0x2a.top';
 
 	properties: INodeProperties[] = [
 		// The credentials to get from user and save encrypted.
