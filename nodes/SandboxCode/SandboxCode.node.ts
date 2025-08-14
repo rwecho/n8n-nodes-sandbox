@@ -95,9 +95,54 @@ export class SandboxCode implements INodeType {
 				const baseUrl = (credentials.baseUrl as string).replace(/\/$/, '');
 				const apiKey = credentials.apiKey as string;
 
+				let finalCode = code;
+				if (language === 'python3') {
+					// Split imports and body so imports stay at top-level
+					const lines = code.replace(/\r\n/g, '\n').split('\n');
+					const importLines: string[] = [];
+					const bodyLines: string[] = [];
+					for (const ln of lines) {
+						if (/^\s*(import |from [\w.]+ import )/.test(ln)) importLines.push(ln);
+						else bodyLines.push(ln);
+					}
+					// Remove trailing empty lines in body
+					while (bodyLines.length && bodyLines[bodyLines.length - 1].trim() === '') bodyLines.pop();
+					const indented = bodyLines.length
+						? bodyLines.map((l) => (l.trim() ? '    ' + l : '    ')).join('\n')
+						: '    pass';
+					const uniqueImports = Array.from(new Set(importLines));
+					finalCode = [
+						'# Auto-wrapped by n8n Sandbox Code node to allow top-level await',
+						...uniqueImports,
+						'import asyncio',
+						'async def __n8n_main__():',
+						indented,
+						"if __name__ == '__main__':",
+						'    asyncio.run(__n8n_main__())',
+					].join('\n');
+				} else if (language === 'javascript') {
+					// Wrap JavaScript in async IIFE for top-level await support
+					const raw = code.replace(/\r\n/g, '\n');
+					const lines = raw.split('\n');
+					let strictLine = '';
+					if (lines.length && /^\s*['\"]use strict['\"];?\s*$/.test(lines[0])) {
+						strictLine = lines.shift() as string;
+					}
+					const bodyIndented = lines.map((l) => (l.length ? '  ' + l : '')).join('\n');
+					finalCode = [
+						'// Auto-wrapped by n8n Sandbox Code node to allow top-level await',
+						strictLine,
+						'(async () => {',
+						bodyIndented,
+						'})().catch(e => { console.error(e); throw e; });',
+					]
+						.filter(Boolean)
+						.join('\n');
+				}
+
 				const body = {
 					language,
-					code,
+					code: finalCode,
 					enable_network: enableNetwork,
 				};
 

@@ -24,7 +24,7 @@ You need the following installed on your development machine:
 
 Sandbox Code Node parameters:
 
-- Language: `python3` or `javascript`.
+- Language: `python3` or `javascript`. Python code is auto-wrapped in an async function; JavaScript code is auto-wrapped in an async IIFE for top-level `await`.
 - Enable Network: toggles outbound network (mapped to `enable_network`).
 - Code: multi-line code string to execute.
 
